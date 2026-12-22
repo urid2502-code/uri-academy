@@ -1,3 +1,4 @@
+import type { Lab } from '../lab/types';
 import type { Lesson, Module, Stage } from '../types';
 import { module1 } from './m1';
 import { module2 } from './m2';
@@ -10,19 +11,31 @@ import { module8 } from './m8';
 import { module9 } from './m9';
 import { module10 } from './m10';
 import { agentsModules } from './agents';
+import { agentsProductionModules } from './agents-production';
 import { algorithmsModules } from './algorithms';
+import { algorithmsInterviewModules } from './algorithms-interview';
 import { fullstackLabs } from './fullstack-labs';
-import { javaModules } from './java';
+import { fullstackLabs2 } from './fullstack-labs-2';
+import { seniorModules } from './fullstack-senior';
+import { javaModules as javaLessons } from './java';
+import { javaLabs } from './java-labs';
+import { javaSpringModules } from './java-spring';
 import { pythonModules } from './python';
+import { pythonProModules } from './python-pro';
 import { sqlModules } from './sql';
+import { sqlModelingModules } from './sql-modeling';
+import { systemDesignModules } from './system-design';
 
-export const modules: Module[] = [module1, module2, module3, module4, module5, module6, module7, module8, module9, module10].map((module) => ({
+const withLabs = (list: Module[], labs: Record<string, Lab>): Module[] => list.map((module) => ({
   ...module,
   lessons: module.lessons.map((lesson) => {
-    const lab = fullstackLabs[`${module.id}-${lesson.id}`];
+    const lab = labs[`${module.id}-${lesson.id}`];
     return lab ? { ...lesson, lab } : lesson;
   }),
 }));
+
+export const modules = withLabs([module1, module2, module3, module4, module5, module6, module7, module8, module9, module10, ...seniorModules], { ...fullstackLabs, ...fullstackLabs2 });
+const javaModules = [...withLabs(javaLessons, javaLabs), ...javaSpringModules];
 
 export const STAGES: Record<Stage, { title: string; subtitle: string }> = {
   1: { title: 'שלב 1 · יסודות', subtitle: 'איך הרשת עובדת, השפה, והכלים של כל מפתח' },
@@ -31,33 +44,38 @@ export const STAGES: Record<Stage, { title: string; subtitle: string }> = {
 };
 
 type Track = { label: string; modules: Module[]; stages: Record<Stage, { title: string; subtitle: string }> };
-export type TrackId = 'fullstack' | 'java' | 'python-data' | 'algorithms' | 'data-engineering' | 'ai-engineering';
+export type TrackId = 'fullstack' | 'java' | 'python-data' | 'algorithms' | 'data-engineering' | 'ai-engineering' | 'system-design';
 const tracks: Record<TrackId, Track> = {
   fullstack: { label: 'Full Stack', modules, stages: STAGES },
   java: { label: 'Java', modules: javaModules, stages: {
     1: { title: 'שלב 1 · יסודות השפה', subtitle: 'מהרצה ראשונה למודל עם אובייקטים ואוספים.' },
     2: { title: 'שלב 2 · תוכנה אמינה', subtitle: 'עיבוד נתונים, טיפול בשגיאות ובדיקות.' },
-    3: { title: 'שלב 3 · Backend ב-Java', subtitle: 'מקביליות, HTTP ופרויקט מסכם.' },
+    3: { title: 'שלב 3 · Backend ב-Java', subtitle: 'מקביליות, HTTP ו-Spring Boot.' },
   } },
-  'python-data': { label: 'Python', modules: pythonModules, stages: {
+  'python-data': { label: 'Python', modules: [...pythonModules, ...pythonProModules], stages: {
     1: { title: 'שלב 1 · יסודות', subtitle: 'פונקציות, רשימות ומילונים.' },
     2: { title: 'שלב 2 · קוד אמין', subtitle: 'CSV, שגיאות ומודלים.' },
-    3: { title: 'שלב 3 · נתונים', subtitle: 'סטטיסטיקה, זרימה ופרויקט מסכם.' },
+    3: { title: 'שלב 3 · נתונים', subtitle: 'סטטיסטיקה, זרימה, בדיקות וסקירת קוד.' },
   } },
-  algorithms: { label: 'אלגוריתמים', modules: algorithmsModules, stages: {
+  algorithms: { label: 'אלגוריתמים', modules: [...algorithmsModules, ...algorithmsInterviewModules], stages: {
     1: { title: 'שלב 1 · יעילות', subtitle: 'Big-O, מפות ומחסנית.' },
     2: { title: 'שלב 2 · תבניות', subtitle: 'מצביעים, חלונות וחיפוש בינארי.' },
-    3: { title: 'שלב 3 · רקורסיה', subtitle: 'עצים, גרפים ותכנון דינמי.' },
+    3: { title: 'שלב 3 · רקורסיה', subtitle: 'עצים, גרפים, תכנון דינמי ותבניות ראיון.' },
   } },
-  'data-engineering': { label: 'SQL', modules: sqlModules, stages: {
+  'data-engineering': { label: 'SQL', modules: [...sqlModules, ...sqlModelingModules], stages: {
     1: { title: 'שלב 1 · שאילתות', subtitle: 'סינון, צבירה וחיבור טבלאות.' },
     2: { title: 'שלב 2 · אנליטיקה', subtitle: 'CTE, חלונות ו-NULL.' },
-    3: { title: 'שלב 3 · Data Engineering', subtitle: 'סכמה, אמינות ו-Pipeline.' },
+    3: { title: 'שלב 3 · Data Engineering', subtitle: 'סכמה, מידול, איכות ו-Pipeline.' },
   } },
-  'ai-engineering': { label: 'AI Agents', modules: agentsModules, stages: {
+  'ai-engineering': { label: 'AI Agents', modules: [...agentsModules, ...agentsProductionModules].sort((a, b) => a.number - b.number), stages: {
     1: { title: 'שלב 1 · יסודות', subtitle: 'הקשר, פלט מובנה ואבטחה.' },
-    2: { title: 'שלב 2 · RAG', subtitle: 'חלוקה, חיפוש ותשובה עם מקור.' },
-    3: { title: 'שלב 3 · Agents', subtitle: 'כלים, לולאה ומדידה.' },
+    2: { title: 'שלב 2 · RAG', subtitle: 'חלוקה, חיפוש, הקשר וגבולות סמכות.' },
+    3: { title: 'שלב 3 · Agents', subtitle: 'כלים, לולאה, Evals ו-MCP.' },
+  } },
+  'system-design': { label: 'System Design', modules: systemDesignModules, stages: {
+    1: { title: 'שלב 1 · יסודות', subtitle: 'דרישות, הערכת עומס וחלוקה.' },
+    2: { title: 'שלב 2 · אמינות והיקף', subtitle: 'כשלים, פיד ופרויקט התראות.' },
+    3: { title: 'שלב 3', subtitle: '' },
   } },
 };
 export const TRACK_IDS = Object.keys(tracks) as TrackId[];

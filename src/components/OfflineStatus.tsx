@@ -25,8 +25,8 @@ export function FlightReadiness() {
           {ready ? 'מוכן לטיסה' : state.phase === 'downloading' ? 'שומר את האקדמיה למכשיר…' : state.phase === 'error' ? 'השמירה למכשיר לא הושלמה' : state.phase === 'development' ? 'סביבת פיתוח' : state.phase === 'unsupported' ? 'הדפדפן לא תומך בשמירה' : 'בודק מה נשמר…'}
         </h2>
         <div aria-live="polite">
-          {ready && <p>כל השיעורים, המבחנים, Python ו-SQL שמורים כאן. לפני ההמראה פתח מצב טיסה והרץ תרגיל אחד, כדי לוודא.</p>}
-          {state.phase === 'downloading' && <><p>נשמרו {state.done} מתוך {state.total} קבצים (כ-17MB). אל תסגור את הדף.</p><progress className="flight-progress" value={state.done} max={state.total} aria-label="התקדמות השמירה" /></>}
+          {ready && <p>כל השיעורים, המבחנים, Python, Java ו-SQL שמורים כאן. לפני ההמראה פתח מצב טיסה והרץ תרגיל אחד, כדי לוודא.</p>}
+          {state.phase === 'downloading' && <><p>נשמרו {state.done} מתוך {state.total} קבצים (כ-25MB). אל תסגור את הדף.</p><progress className="flight-progress" value={state.done} max={state.total} aria-label="התקדמות השמירה" /></>}
           {state.phase === 'error' && <p>חלק מהקבצים חסרים. התחבר לרשת וטען את הדף מחדש; מה שכבר ירד יישאר.</p>}
           {state.phase === 'development' && <p>שמירה ל-offline פועלת רק בגרסה הבנויה: <code dir="ltr">npm run flight</code>.</p>}
           {state.phase === 'unsupported' && <p>פתח את האתר ב-Chrome, ב-Edge או ב-Safari, בחלון רגיל ולא פרטי.</p>}

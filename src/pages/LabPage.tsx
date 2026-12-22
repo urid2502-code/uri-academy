@@ -13,12 +13,13 @@ interface Row {
   expect: string;
 }
 
-const LANGS: { id: LabLang; label: string }[] = [{ id: 'javascript', label: 'JavaScript' }, { id: 'python', label: 'Python' }, { id: 'sql', label: 'SQL' }];
+const LANGS: { id: LabLang; label: string }[] = [{ id: 'javascript', label: 'JavaScript' }, { id: 'python', label: 'Python' }, { id: 'java', label: 'Java' }, { id: 'sql', label: 'SQL' }];
 
 /** The first example contains a bug on purpose, so the agents have something to show. */
 const SAMPLES: Record<LabLang, { code: string; rows: Row[] }> = {
   javascript: { code: 'function average(numbers) {\n  let sum = 0;\n  for (let i = 0; i <= numbers.length; i++) {\n    sum += numbers[i];\n  }\n  return sum / numbers.length;\n}\n\nconsole.log(average([4, 8]));', rows: [{ expr: 'average([4, 8])', expect: '6' }] },
   python: { code: 'def average(numbers):\n    total = 0\n    for i in range(len(numbers) - 1):\n        total += numbers[i]\n    return total / len(numbers)\n\nprint(average([4, 8]))', rows: [{ expr: 'average([4, 8])', expect: '6' }] },
+  java: { code: 'public class Main {\n  static double average(int[] numbers) {\n    int sum = 0;\n    for (int i = 0; i <= numbers.length; i++) {\n      sum += numbers[i];\n    }\n    return sum / (double) numbers.length;\n  }\n\n  public static void main(String[] args) {\n    System.out.println("Hello, Java");\n  }\n}', rows: [{ expr: 'average(new int[]{4, 8})', expect: '6' }] },
   sql: { code: "-- הטבלאות: customers, bookings\nSELECT name FROM customers WHERE country = NULL;", rows: [{ expr: '', expect: '[["Leo"]]' }] },
 };
 

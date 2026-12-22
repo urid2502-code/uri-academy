@@ -268,7 +268,7 @@ console.log(decide(retrieved, 0.9));`,
     ],
   },
   {
-    id: 'agent-loop', number: 3, stage: 3, icon: 'workflow', tone: 'rose',
+    id: 'agent-loop', number: 4, stage: 3, icon: 'workflow', tone: 'rose',
     title: 'Agents ב-Production', short: 'כלים, לולאה ו-Evals', tagline: 'בונים Agent מאפס, עם תקציב, אישורים ומדידה.',
     why: 'Agent הוא לולאה פשוטה. מה שמבדיל הדגמה ממוצר הוא גבולות, תיעוד ומדידה.',
     outcomes: ['להגדיר כלי עם אימות קלט', 'לכתוב לולאת Agent עם תקציב', 'להחזיר שגיאות כלי למודל', 'לבנות Eval שתופס רגרסיה'],

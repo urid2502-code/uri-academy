@@ -1,4 +1,5 @@
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { java } from '@codemirror/lang-java';
 import { javascript } from '@codemirror/lang-javascript';
 import { python } from '@codemirror/lang-python';
 import { sql, SQLite } from '@codemirror/lang-sql';
@@ -25,6 +26,7 @@ const colors = HighlightStyle.define([
 const LANGS: Record<LabLang, () => Extension> = {
   javascript: () => javascript(),
   python: () => python(),
+  java: () => java(),
   sql: () => sql({ dialect: SQLite, upperCaseKeywords: true }),
 };
 
@@ -32,6 +34,7 @@ const LANGS: Record<LabLang, () => Extension> = {
 const KEYS: Record<LabLang, string[]> = {
   javascript: ['  ', '{', '}', '(', ')', '[', ']', '=>', '=', ';', "'", '<', '>', '!'],
   python: ['    ', ':', '(', ')', '[', ']', '{', '}', '=', '"', '_', '<', '>', '#'],
+  java: ['  ', '{', '}', '(', ')', '[', ']', '<', '>', ';', '=', '"', '.', '->', '!'],
   sql: ['  ', '(', ')', ',', '*', "'", '=', '<', '>', ';', '_', '.'],
 };
 

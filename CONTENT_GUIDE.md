@@ -67,11 +67,14 @@ Other agents are writing other modules at the same time – ignore errors in fil
 ## Curriculum map (for cross-references – "נלמד במודול N")
 Stage 1 (יסודות): m1 איך האינטרנט עובד · m2 JavaScript ו-TypeScript מהיסוד · m3 כלי העבודה של מפתח (Terminal, npm, Git, Testing)
 Stage 2 (Full Stack): m4 Server ו-API עם Node.js · m5 Databases ו-PostgreSQL · m6 React מהיסוד
-Stage 3 (Senior): m7 Real-Time Systems · m8 Event-Driven ו-Queues · m9 AI ו-LLM במוצר · m10 Docker, Kubernetes ו-Observability
+Stage 3 (Senior): m7 Real-Time Systems · m8 Event-Driven ו-Queues · m9 AI ו-LLM במוצר · m10 Docker, Kubernetes ו-Observability · m11 CI/CD ו-Cache · m12 אבטחה · m13 ביצועי נתונים וענן
 
 ## Code labs
-The Python, Algorithms, SQL and AI Agents tracks are written with `workshop({... lab})` (see `src/content/python.ts`).
+Every lesson has a lab, so that it can be solved on a phone. The labs of m1-m10 are in `fullstack-labs*.ts` and those of the first Java modules in `java-labs.ts`.
+All other lessons are written with `workshop({... lab})` (see `src/content/python.ts`).
 A lab has `lang`, `starter`, `solution`, `tests` and optional `setup`. The starter must fail and the solution must pass every test.
 Tests are `{ name, expr, expect }`; `expect` is a JSON value. Write test names in Hebrew: the learner reads them when a test fails.
+The repair agents complete a learner's code from `solution`, so keep it short and idiomatic, and keep helpers identical in the starter.
+A Java lab declares `public class Main`; a test calls its static methods directly, and `J.thrown(() -> ...)` returns the name of the exception.
 Run `npm run check:labs` after every change. It executes all solutions, starters, lesson samples and the repair-agent cases.
 Exam tasks live in `src/content/exams.ts` and must differ from the lesson labs.

@@ -67,6 +67,10 @@ self.addEventListener('fetch', (event) => {
   url.search = '';
   url.hash = '';
   const key = byUrl.get(request.mode === 'navigate' && url.href.startsWith(base.href) ? new URL('index.html', base).href : url.href);
-  if (!key) return;
+  if (!key) {
+    // The model engine is stored by the page itself, only when the learner asks for it.
+    if (url.href.startsWith(`${base.href}llm/`)) event.respondWith(caches.match(url.href, { cacheName: 'uri-academy-model' }).then((stored) => stored ?? fetch(request)));
+    return;
+  }
   event.respondWith(caches.open(CACHE).then(async (cache) => (await cache.match(key)) ?? fetch(request)));
 });

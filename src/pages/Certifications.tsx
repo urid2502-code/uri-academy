@@ -35,7 +35,6 @@ export function Certifications() {
                   <span><ListChecks className="h-4 w-4" />מבחן: {examQuestionCount(id)} שאלות{examTasks[id].length ? `, ${examTasks[id].length} משימות קוד` : ''}, {examMinutes(id)} דקות</span>
                 </p>
                 <div className="mt-3 flex items-center gap-3 text-[12px] text-muted"><ProgressBar value={pct} className="w-36" /><span className="tabular">{done}/{lessons.length} הושלמו</span></div>
-                {id === 'java' && <p className="mt-2 text-[13px] text-faint">Java דורש JDK מותקן במחשב. התקן לפני הטיסה; הדפדפן לא מריץ Java, ולכן במבחן אין משימת קוד.</p>}
                 {record?.last && !record.last.passed && <p className="mt-2 text-[13px] text-faint">ניסיון אחרון: {record.last.score}/{record.last.total}{record.last.tasksTotal ? ` · ${record.last.tasksPassed}/${record.last.tasksTotal} משימות` : ''}</p>}
               </div>
               <div className="cert-actions">

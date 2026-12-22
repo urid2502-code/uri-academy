@@ -2,8 +2,11 @@ import type { AgentEvent, Finding, LabInput, LabLang, RepairResult, RunReport } 
 import type { WorkerMessage, WorkerRequest } from './worker';
 
 const RUN_LIMIT_MS = 10_000;
+/** The Java compiler itself runs in the browser and needs several seconds on a phone. */
+const JAVA_LIMIT_MS = 60_000;
+const runLimit = (lang: LabLang) => (lang === 'java' ? JAVA_LIMIT_MS : RUN_LIMIT_MS);
 /** The repair search stops itself after 20 seconds and reports while it works. */
-const SILENCE_LIMIT_MS = 30_000;
+const SILENCE_LIMIT_MS = 60_000;
 
 interface Pending {
   resolve: (value: never) => void;
@@ -67,9 +70,13 @@ function call<T>(request: Request, limit: number, onEvent?: Pending['onEvent']):
 }
 
 export const lab = {
-  warm: (lang: LabLang) => call<null>({ type: 'warm', lang }, RUN_LIMIT_MS),
-  run: (input: LabInput) => call<RunReport>({ type: 'run', input }, RUN_LIMIT_MS),
-  review: (input: LabInput) => call<Finding[]>({ type: 'review', input }, RUN_LIMIT_MS),
+  warm: (lang: LabLang) => call<null>({ type: 'warm', lang }, runLimit(lang)),
+  run: (input: LabInput) => call<RunReport>({ type: 'run', input }, runLimit(input.lang)),
+  review: (input: LabInput) => call<Finding[]>({ type: 'review', input }, runLimit(input.lang)),
   repair: (input: LabInput, onEvent: (event: AgentEvent) => void) => call<RepairResult>({ type: 'repair', input }, SILENCE_LIMIT_MS, onEvent),
+  /** Ends the idle worker to free its memory; the next run starts a new one. */
+  release: () => {
+    if (!pending.size) stop(new LabTimeout('ההרצה נעצרה.'));
+  },
   stop: () => stop(new LabTimeout('ההרצה נעצרה.')),
 };

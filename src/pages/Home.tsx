@@ -21,11 +21,14 @@ const SKILLS = [
   { skill: 'AI ו-LLM Integration', detail: 'Prompts, Structured Output, Guardrails', modules: ['m9'] },
   { skill: 'Kubernetes ו-Observability', detail: 'Docker, K8s, Logs/Metrics/Traces', modules: ['m10'] },
   { skill: 'Developer Workflow', detail: 'Terminal, Git, Testing, Debugging', modules: ['m3'] },
+  { skill: 'CI/CD ופריסה בטוחה', detail: 'Pipeline, Feature Flags, Cache', modules: ['m11'] },
+  { skill: 'אבטחת אפליקציות', detail: 'Authorization, CSRF, SSRF, Code Review', modules: ['m12'] },
+  { skill: 'ביצועי נתונים וענן', detail: 'N+1, Keyset, IAM, Terraform', modules: ['m13'] },
 ];
 
 const HOW_TO = [
   { title: 'קרא את ההסבר', body: 'כל שיעור מתחיל באנלוגיה מהחיים ובונה את הרעיון צעד אחר צעד.' },
-  { title: 'הרץ את הקוד', body: 'העתק את הדוגמה, הרץ אצלך ושנה דברים קטנים כדי לראות מה קורה.' },
+  { title: 'הרץ את הקוד', body: 'הדבק דוגמה במעבדת הקוד, הרץ ושנה דברים קטנים כדי לראות מה קורה.' },
   { title: 'פתור את התרגיל', body: 'נסה לבד, השתמש ברמזים, ורק בסוף תסתכל על הפתרון.' },
   { title: 'עבור את המבחן', body: '70% ומעלה מסמנים את השיעור כהושלם. אפשר לנסות כמה פעמים.' },
 ];
@@ -112,7 +115,6 @@ export function Home({ track }: { track: TrackId }) {
         {fullstack && <><a href={href.simulator()}><Network className="h-4 w-4" /><span>סימולטור המערכת</span><ArrowLeft className="h-3.5 w-3.5" /></a>
         <a href={href.comparisons()}><GitCompareArrows className="h-4 w-4" /><span>קוד מתחיל מול מקצוען</span><ArrowLeft className="h-3.5 w-3.5" /></a>
         <a href={href.interview()}><Swords className="h-4 w-4" /><span>הכנה לראיון</span><ArrowLeft className="h-3.5 w-3.5" /></a></>}
-        {track === 'java' && <a href={href.lesson('java-basics', 'l1')}><Code2 className="h-4 w-4" /><span>התקנת JDK 21 והרצה</span><ArrowLeft className="h-3.5 w-3.5" /></a>}
         <a href={href.glossary()}><Code2 className="h-4 w-4" /><span>{glossary.length} מונחים במילון</span><ArrowLeft className="h-3.5 w-3.5" /></a>
       </section>
       <details className="dashboard-results">

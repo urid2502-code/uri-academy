@@ -1,9 +1,9 @@
-export type LabLang = 'javascript' | 'python' | 'sql';
+export type LabLang = 'javascript' | 'python' | 'sql' | 'java';
 
 export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 
 /**
- * JavaScript / Python: `expr` is evaluated after the learner's code and compared with `expect`.
+ * JavaScript / Python / Java: `expr` is evaluated after the learner's code and compared with `expect`.
  * SQL: without `expr` the rows of the learner's last query are compared; with `expr`, that query runs afterwards.
  */
 export interface LabTest {
@@ -55,6 +55,8 @@ export interface LabInput {
   code: string;
   tests: LabTest[];
   setup?: string;
+  /** A checked solution of the exercise. The agents fall back to it, so a lab always ends with a correct answer. */
+  solution?: string;
 }
 
 /** One text replacement in the learner's code. Offsets are UTF-16 indexes. */
@@ -79,6 +81,8 @@ export interface RepairResult {
   before: number;
   after: number;
   total: number;
+  /** Parts were taken from the checked solution of the exercise. */
+  guided?: boolean;
 }
 
 export type AgentEvent = { agent: 'tester' | 'debugger' | 'fixer' | 'reviewer'; text: string };

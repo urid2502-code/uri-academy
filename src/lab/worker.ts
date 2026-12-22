@@ -2,6 +2,7 @@ import type { SqlJsStatic } from 'sql.js';
 import initSqlJs from 'sql.js/dist/sql-wasm-browser.js';
 import sqlWasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url';
 import { Engine } from './engine';
+import { Java, type TeaLoad } from './java';
 import { Python, type PythonRuntime } from './python';
 import type { AgentEvent, LabInput } from './types';
 
@@ -18,6 +19,7 @@ export type WorkerMessage =
 let base = '';
 let python: Promise<Python> | undefined;
 let sql: Promise<SqlJsStatic> | undefined;
+let java: Promise<Java> | undefined;
 
 const engine = new Engine({
   python: () =>
@@ -25,6 +27,17 @@ const engine = new Engine({
       const indexURL = new URL('pyodide/', base).href;
       const { loadPyodide } = (await import(/* @vite-ignore */ `${indexURL}pyodide.mjs`)) as { loadPyodide: (options: { indexURL: string }) => Promise<PythonRuntime> };
       return new Python(await loadPyodide({ indexURL }));
+    })()),
+  java: () =>
+    (java ??= (async () => {
+      const file = async (name: string) => {
+        const response = await fetch(new URL(`java/${name}`, base));
+        if (!response.ok) throw new Error(`${name}: ${response.status}`);
+        return response.arrayBuffer();
+      };
+      const { load } = (await import(/* @vite-ignore */ new URL('java/compiler.wasm-runtime.js', base).href)) as { load: TeaLoad };
+      const [compiler, sdk, classlib] = await Promise.all([file('compiler.wasm'), file('compile-classlib-teavm.bin'), file('runtime-classlib-teavm.bin')]);
+      return Java.start({ load, compiler, sdk, classlib });
     })()),
   sql: () => (sql ??= initSqlJs({ locateFile: () => new URL(sqlWasmUrl, self.location.href).href })),
 });
@@ -47,6 +60,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
   } catch (error) {
     python = undefined;
     sql = undefined;
+    java = undefined;
     post({ id, type: 'failed', message: error instanceof Error ? error.message : String(error) });
   }
 };
