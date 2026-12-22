@@ -6,7 +6,7 @@ import type { Lab, RunReport } from '../lab/types';
 import { AgentPanel } from './AgentPanel';
 import { CodeEditor } from './CodeEditor';
 
-const LANG_NAME = { javascript: 'JavaScript', python: 'Python', sql: 'SQL' };
+const LANG_NAME = { javascript: 'JavaScript', python: 'Python', sql: 'SQL', java: 'Java' };
 
 export function RunResults({ report }: { report: RunReport }) {
   const explained = report.error && explainError(`${report.error.kind}: ${report.error.message}`);
@@ -61,8 +61,9 @@ export function CodeLab({ lab, code, onChange, onPass, agents = true }: Props) {
   const [report, setReport] = useState<RunReport | null>(null);
   const [status, setStatus] = useState<'idle' | 'loading' | 'running'>('loading');
   const [error, setError] = useState('');
+  const [helped, setHelped] = useState(false);
   const mounted = useRef(true);
-  const input = { lang: lab.lang, code, tests: lab.tests, setup: lab.setup };
+  const input = { lang: lab.lang, code, tests: lab.tests, setup: lab.setup, solution: lab.solution || undefined };
 
   useEffect(() => {
     mounted.current = true;
@@ -108,7 +109,13 @@ export function CodeLab({ lab, code, onChange, onPass, agents = true }: Props) {
       </div>
       {error && <p role="alert" className="lab-error">{error}</p>}
       {report && <RunResults report={report} />}
-      {agents && <AgentPanel input={input} task={lab.task} onApply={(next) => { onChange(next); void run(next); }} />}
+      {helped && lab.solution && report?.passed === lab.tests.length && !report.error && (
+        <div className="lab-again">
+          <p>עבר, בעזרת הסוכנים. כדי שזה יישאר בראש, פתור שוב לבד.</p>
+          <button className="btn-secondary lab-button" onClick={() => { onChange(lab.starter); setReport(null); setHelped(false); }}><RotateCcw className="h-4 w-4" />פתור שוב לבד</button>
+        </div>
+      )}
+      {agents && <AgentPanel input={input} onApply={(next, test) => { onChange(next); setHelped(true); if (test) void run(next); else setReport(null); }} />}
     </div>
   );
 }

@@ -22,6 +22,16 @@ def _plain(value):
     return f"<<{value!r}>>"
 
 
+def _compile(source):
+    """A bare `except:` would swallow StepLimit, and Python stops tracing after it, so every try lets it through first."""
+    tree = ast.parse(source, FILE)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Try) and node.handlers:
+            guard = ast.ExceptHandler(type=ast.Name("__StepLimit__", ast.Load()), name=None, body=[ast.Raise()])
+            node.handlers.insert(0, ast.fix_missing_locations(ast.copy_location(guard, node.handlers[0])))
+    return compile(tree, FILE, "exec")
+
+
 def _limited(limit, seconds, work):
     steps = 0
     deadline = time.monotonic() + seconds
@@ -58,7 +68,7 @@ def _no_input(prompt=""):
 
 
 def _fresh(code):
-    space = {"__name__": "__main__", "input": _no_input}
+    space = {"__name__": "__main__", "input": _no_input, "__StepLimit__": StepLimit}
     exec(code, space)
     return space
 
@@ -71,7 +81,7 @@ def run(payload):
         {"name": t["name"], "passed": False, "value": None, "error": f"{error['kind']}: {error['message']}"} for t in tests
     ]
     try:
-        code = compile(data["code"], FILE, "exec")
+        code = _compile(data["code"])
     except (SyntaxError, ValueError) as exc:
         error = _error(exc)
         return json.dumps({"error": error, "output": "", "tests": failed(error)})

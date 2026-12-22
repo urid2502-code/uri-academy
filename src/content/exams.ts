@@ -11,7 +11,7 @@ export interface ExamTask {
   lab: Lab;
 }
 
-/** Coding tasks that appear only in the certification exam. Java has none: the browser cannot compile Java. */
+/** Coding tasks that appear only in the certification exam. */
 export const examTasks: Record<TrackId, ExamTask[]> = {
   fullstack: [
     {
@@ -35,7 +35,50 @@ export const examTasks: Record<TrackId, ExamTask[]> = {
       },
     },
   ],
-  java: [],
+  java: [
+    {
+      id: 'inventory', title: 'דוח מלאי',
+      lab: {
+        lang: 'java',
+        task: 'כתוב `lowStock(items, limit)`. כל שורה היא `name:quantity`. החזר את שמות המוצרים שהכמות **הכוללת** שלהם קטנה מ-`limit`, לפי האלף-בית. מוצר יכול להופיע בכמה שורות. שורה שהכמות בה אינה מספר מדולגת.',
+        starter: 'public class Main {\n  static List<String> lowStock(List<String> items, int limit) {\n    List<String> result = new ArrayList<>();\n    return result;\n  }\n}',
+        solution: 'public class Main {\n  static List<String> lowStock(List<String> items, int limit) {\n    Map<String, Integer> totals = new TreeMap<>();\n    for (String item : items) {\n      String[] parts = item.split(":");\n      try {\n        totals.merge(parts[0], Integer.parseInt(parts[1]), Integer::sum);\n      } catch (NumberFormatException e) {\n        continue;\n      }\n    }\n    List<String> result = new ArrayList<>();\n    for (Map.Entry<String, Integer> entry : totals.entrySet()) {\n      if (entry.getValue() < limit) {\n        result.add(entry.getKey());\n      }\n    }\n    return result;\n  }\n}',
+        tests: [{ name: 'סכום של כמה שורות', expr: 'lowStock(List.of("tent:1", "map:2", "tent:9"), 5)', expect: ['map'] }, { name: 'סדר אלפביתי', expr: 'lowStock(List.of("rope:1", "bag:1"), 5)', expect: ['bag', 'rope'] }, { name: 'שורה פגומה ובדיוק בגבול', expr: 'lowStock(List.of("map:x", "bag:5", "hat:4"), 5)', expect: ['hat'] }],
+      },
+    },
+    {
+      id: 'account', title: 'חשבון ששומר על הכללים',
+      lab: {
+        lang: 'java',
+        task: 'השלם את `Account`. `deposit` ו-`withdraw` זורקות `IllegalArgumentException` לסכום שאינו חיובי. `withdraw` זורקת `IllegalStateException` אם אין מספיק כסף. פעולה שנכשלה לא משנה את היתרה. `balance()` מחזירה את היתרה באגורות.',
+        starter: 'public class Main {\n  static class Account {\n    private long cents;\n\n    void deposit(long amount) {\n    }\n\n    void withdraw(long amount) {\n    }\n\n    long balance() {\n      return cents;\n    }\n  }\n\n  // חיובי: הפקדה. שלילי: משיכה.\n  static String play(long... steps) {\n    Account account = new Account();\n    StringBuilder log = new StringBuilder();\n    for (long step : steps) {\n      String error = J.thrown(() -> {\n        if (step >= 0) account.deposit(step);\n        else account.withdraw(-step);\n      });\n      log.append(error).append(" ").append(account.balance()).append("; ");\n    }\n    return log.toString().strip();\n  }\n}',
+        solution: 'public class Main {\n  static class Account {\n    private long cents;\n\n    void deposit(long amount) {\n      if (amount <= 0) {\n        throw new IllegalArgumentException("amount");\n      }\n      cents += amount;\n    }\n\n    void withdraw(long amount) {\n      if (amount <= 0) {\n        throw new IllegalArgumentException("amount");\n      }\n      if (amount > cents) {\n        throw new IllegalStateException("funds");\n      }\n      cents -= amount;\n    }\n\n    long balance() {\n      return cents;\n    }\n  }\n\n  // חיובי: הפקדה. שלילי: משיכה.\n  static String play(long... steps) {\n    Account account = new Account();\n    StringBuilder log = new StringBuilder();\n    for (long step : steps) {\n      String error = J.thrown(() -> {\n        if (step >= 0) account.deposit(step);\n        else account.withdraw(-step);\n      });\n      log.append(error).append(" ").append(account.balance()).append("; ");\n    }\n    return log.toString().strip();\n  }\n}',
+        tests: [{ name: 'הפקדה ומשיכה', expr: 'play(500, -200)', expect: 'none 500; none 300;' }, { name: 'משיכת כל היתרה', expr: 'play(500, -500)', expect: 'none 500; none 0;' }, { name: 'אין מספיק', expr: 'play(100, -101)', expect: 'none 100; IllegalStateException 100;' }, { name: 'סכום אפס', expr: 'play(0)', expect: 'IllegalArgumentException 0;' }, { name: 'משיכה לא חיובית', expr: 'J.thrown(() -> new Account().withdraw(0))', expect: 'IllegalArgumentException' }],
+      },
+    },
+  ],
+  'system-design': [
+    {
+      id: 'limiter', title: 'Rate Limiter עם Token Bucket',
+      lab: {
+        lang: 'javascript',
+        task: 'כתוב `createLimiter(capacity, perSecond, now)` עם `allow(user)`. לכל משתמש דלי שמתחיל מלא ב-`capacity` אסימונים ומתמלא ב-`perSecond` לשנייה, עד הקיבולת. בקשה צורכת אסימון שלם; אם אין, החזר `false`. `now()` מחזירה אלפיות שנייה.',
+        starter: 'function createLimiter(capacity, perSecond, now) {\n  return { allow: (user) => true };\n}\n\nlet time = 0;\nconst now = () => time;\nconst times = (limiter, user, n) => Array.from({ length: n }, () => limiter.allow(user)).filter(Boolean).length;',
+        solution: 'function createLimiter(capacity, perSecond, now) {\n  const buckets = new Map();\n  return {\n    allow(user) {\n      const bucket = buckets.get(user) ?? { tokens: capacity, at: now() };\n      const added = ((now() - bucket.at) / 1000) * perSecond;\n      bucket.tokens = Math.min(capacity, bucket.tokens + added);\n      bucket.at = now();\n      buckets.set(user, bucket);\n      if (bucket.tokens < 1) return false;\n      bucket.tokens -= 1;\n      return true;\n    },\n  };\n}\n\nlet time = 0;\nconst now = () => time;\nconst times = (limiter, user, n) => Array.from({ length: n }, () => limiter.allow(user)).filter(Boolean).length;',
+        tests: [{ name: 'פרץ עד הקיבולת', expr: "times(createLimiter(3, 1, now), 'a', 5)", expect: 3 }, { name: 'משתמשים נפרדים', expr: "(() => { const l = createLimiter(1, 1, now); return [l.allow('a'), l.allow('a'), l.allow('b')]; })()", expect: [true, false, true] }, { name: 'מילוי חלקי', expr: "(() => { const l = createLimiter(2, 2, now); times(l, 'a', 2); time += 250; const half = l.allow('a'); time += 250; return [half, l.allow('a')]; })()", expect: [false, true] }, { name: 'לא עובר את הקיבולת', expr: "(() => { const l = createLimiter(2, 5, now); l.allow('a'); time += 60000; return times(l, 'a', 9); })()", expect: 2 }],
+      },
+    },
+    {
+      id: 'dedupe', title: 'צרכן אידמפוטנטי',
+      lab: {
+        lang: 'javascript',
+        task: 'כתוב `async consume(messages, handle, maxAttempts)`. כל הודעה היא `{ id, body }` ויכולה להגיע כפול. טפל בכל `id` פעם אחת בהצלחה. אם `await handle(body)` זורקת, נסה שוב מיד, עד `maxAttempts` ניסיונות בסך הכול; אם כולם נכשלו, ההודעה עוברת ל-DLQ וכפילויות שלה מדולגות. החזר `{ done, dlq }` עם מזהים לפי הסדר.',
+        starter: 'async function consume(messages, handle, maxAttempts) {\n  const done = [];\n  for (const message of messages) {\n    await handle(message.body);\n    done.push(message.id);\n  }\n  return { done, dlq: [] };\n}\n\nconst msg = (id, body) => ({ id, body });\nlet calls = [];\nconst failures = { flaky: 1, dead: 99 };\nconst handle = async (body) => { calls.push(body); if (failures[body]-- > 0) throw new Error(body); };',
+        solution: 'async function consume(messages, handle, maxAttempts) {\n  const done = [];\n  const dlq = [];\n  const seen = new Set();\n  for (const { id, body } of messages) {\n    if (seen.has(id)) continue;\n    seen.add(id);\n    let ok = false;\n    for (let attempt = 0; attempt < maxAttempts && !ok; attempt++) {\n      try {\n        await handle(body);\n        ok = true;\n      } catch {\n        ok = false;\n      }\n    }\n    (ok ? done : dlq).push(id);\n  }\n  return { done, dlq };\n}\n\nconst msg = (id, body) => ({ id, body });\nlet calls = [];\nconst failures = { flaky: 1, dead: 99 };\nconst handle = async (body) => { calls.push(body); if (failures[body]-- > 0) throw new Error(body); };',
+        tests: [{ name: 'כפילות מטופלת פעם אחת', expr: "[await consume([msg(1, 'a'), msg(1, 'a'), msg(2, 'b')], handle, 3), calls]", expect: [{ done: [1, 2], dlq: [] }, ['a', 'b']] }, { name: 'ניסיון חוזר מצליח', expr: "await consume([msg(1, 'flaky')], handle, 2)", expect: { done: [1], dlq: [] } }, { name: 'DLQ', expr: "[await consume([msg(1, 'dead'), msg(2, 'a'), msg(1, 'dead')], handle, 3), calls.length]", expect: [{ done: [2], dlq: [1] }, 4] }],
+      },
+    },
+  ],
   'python-data': [
     {
       id: 'budget', title: 'חריגות מתקציב',

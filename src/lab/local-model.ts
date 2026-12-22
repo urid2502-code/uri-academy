@@ -1,12 +1,19 @@
 import { lab } from './client';
+import { hunks } from './guided';
 import type { AgentEvent, LabInput, RepairResult, RunReport } from './types';
 
 /**
- * Optional helper: a language model served by Ollama on the same computer.
- * The address is fixed to localhost on purpose, so the learner's code never leaves the machine.
+ * A language model proposes, the tests decide. The model runs on the device (phone-model.ts)
+ * or in Ollama on the same computer; the learner's code goes nowhere else.
  */
+export interface Provider {
+  name: string;
+  attempts: number;
+  ask(prompt: string, signal: AbortSignal, onText: (text: string) => void): Promise<string>;
+}
+
+// Fixed to localhost on purpose, so the learner's code never leaves the machine.
 const OLLAMA = 'http://localhost:11434';
-const ATTEMPTS = 3;
 
 export async function listModels(): Promise<string[]> {
   const response = await fetch(`${OLLAMA}/api/tags`, { signal: AbortSignal.timeout(3000) });
@@ -15,54 +22,69 @@ export async function listModels(): Promise<string[]> {
   return (data.models ?? []).map((m) => m.name);
 }
 
-function describe(report: RunReport): string {
-  if (report.error) return `The program fails: ${report.error.kind}: ${report.error.message}`;
-  return report.tests
-    .filter((t) => !t.passed)
-    .map((t) => `- ${t.name}: expected ${t.expected}, got ${t.error ?? t.actual}`)
-    .join('\n');
-}
-
-const extractCode = (text: string) => (/```[\w-]*\n([\s\S]*?)```/.exec(text)?.[1] ?? text).trimEnd();
-
-/** Ask, run the tests, feed the failures back. Only the tests decide whether the answer is accepted. */
-export async function repairWithModel(input: LabInput, task: string, model: string, emit: (event: AgentEvent) => void): Promise<RepairResult> {
-  const total = input.tests.length;
-  const base = await lab.run(input);
-  let report = base;
-  let code = input.code;
-  let best = { code: input.code, passed: base.passed };
-  if (!base.error && base.passed === total) {
-    return { status: total ? 'already-passing' : 'no-tests', code, edits: [], tried: 0, before: base.passed, after: base.passed, total };
-  }
-  for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
-    emit({ agent: 'fixer', text: `${model}: ניסיון ${attempt} מתוך ${ATTEMPTS}. במחשב נייד זה יכול לקחת דקה או יותר.` });
-    const prompt = [
-      `Fix this ${input.lang} code. Change as little as possible and keep the function names.`,
-      task && `Task (Hebrew): ${task}`,
-      input.setup && `Database schema:\n${input.setup}`,
-      `Code:\n\`\`\`${input.lang}\n${code}\n\`\`\``,
-      `Problems:\n${describe(report)}`,
-      'Reply with the complete corrected code in one code block and nothing else.',
-    ].filter(Boolean).join('\n\n');
+export const ollama = (model: string): Provider => ({
+  name: model,
+  attempts: 3,
+  async ask(prompt, signal) {
     const response = await fetch(`${OLLAMA}/api/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ model, stream: false, options: { temperature: 0.2 }, messages: [{ role: 'user', content: prompt }] }),
-      signal: AbortSignal.timeout(300_000),
+      signal,
     });
     if (!response.ok) throw new Error(`Ollama החזיר ${response.status}`);
-    code = extractCode(((await response.json()) as { message: { content: string } }).message.content);
-    report = await lab.run({ ...input, code });
-    emit({ agent: 'tester', text: report.error ? `ההצעה לא רצה: ${report.error.message}` : `ההצעה עוברת ${report.passed} מתוך ${total} בדיקות.` });
-    const passed = !report.error && report.passed === total;
-    if (passed || (!report.error && report.passed > best.passed)) best = { code, passed: report.passed };
-    if (passed) return finish('fixed', attempt);
-  }
-  return finish(best.code === input.code ? 'not-found' : 'improved', ATTEMPTS);
+    return ((await response.json()) as { message: { content: string } }).message.content;
+  },
+});
 
-  function finish(status: RepairResult['status'], tried: number): RepairResult {
-    const edits = best.code === input.code ? [] : [{ line: 1, before: input.code, after: best.code, why: `הצעה של ${model}` }];
-    return { status, code: best.code, edits, tried, before: base.passed, after: best.passed, total };
+const extractCode = (text: string) => (/```[\w-]*\n([\s\S]*?)(?:```|$)/.exec(text)?.[1] ?? text).trimEnd();
+
+/** Small models handle short English far better than Hebrew, so the tests carry the task. */
+function promptFor(input: LabInput, code: string, report: RunReport): string {
+  const failing = report.error
+    ? [`It fails: ${report.error.kind}: ${report.error.message}${report.error.line ? ` (line ${report.error.line})` : ''}`]
+    : report.tests.flatMap((t, i) => (t.passed ? [] : [`- ${input.tests[i].expr ?? 'the query result'} should be ${JSON.stringify(input.tests[i].expect)} but is ${t.error ?? t.actual}`]));
+  const required = input.tests.map((t) => `- ${t.expr ?? 'the query result'} == ${JSON.stringify(t.expect)}`);
+  return [
+    `Fix and complete this ${input.lang} code. Keep the names.`,
+    input.setup && `Database:\n${input.setup.slice(0, 1500)}`,
+    `\`\`\`${input.lang}\n${code}\n\`\`\``,
+    required.length > 0 && `It must satisfy:\n${required.join('\n')}`,
+    failing.length > 0 && `Now:\n${failing.join('\n')}`,
+    'Reply only with the complete corrected code in one code block.',
+  ].filter(Boolean).join('\n\n');
+}
+
+export async function repairWithModel(input: LabInput, provider: Provider, signal: AbortSignal, emit: (event: AgentEvent) => void): Promise<RepairResult> {
+  const total = input.tests.length;
+  const base = await lab.run(input);
+  let report = base;
+  let code = input.code;
+  let best = { code: input.code, passed: base.error ? -1 : base.passed };
+  const finish = (status: RepairResult['status'], tried: number): RepairResult => ({
+    status, code: best.code, tried, before: base.passed, after: Math.max(0, best.passed), total,
+    edits: hunks(input.code, best.code, input.lang).map((hunk) => ({
+      line: hunk.start + 1, before: input.code.split('\n').slice(hunk.start, hunk.end).join('\n'), after: hunk.lines.join('\n'), why: `הצעה של ${provider.name}`,
+    })),
+  });
+  if (!base.error && total && base.passed === total) return finish('already-passing', 0);
+  for (let attempt = 1; attempt <= provider.attempts; attempt++) {
+    const label = `${provider.name}, ניסיון ${attempt} מתוך ${provider.attempts}`;
+    emit({ agent: 'fixer', text: `${label}: קורא את הקוד…` });
+    let shown = 0;
+    const answer = await provider.ask(promptFor(input, code, report), signal, (text) => {
+      if (Date.now() - shown < 400) return;
+      shown = Date.now();
+      emit({ agent: 'fixer', text: `${label}: כותב, ${text.split('\n').length} שורות עד עכשיו…` });
+    });
+    signal.throwIfAborted();
+    const next = extractCode(answer);
+    if (!next || next === code) break;
+    code = next;
+    report = await lab.run({ ...input, code }).catch((error: Error): RunReport => ({ error: { kind: 'Error', message: error.message }, output: '', tests: [], passed: 0 }));
+    emit({ agent: 'tester', text: report.error ? `ההצעה לא רצה: ${report.error.message}` : total ? `ההצעה עוברת ${report.passed} מתוך ${total} בדיקות.` : 'ההצעה רצה בלי שגיאה.' });
+    if (!report.error && report.passed > best.passed) best = { code, passed: report.passed };
+    if (!report.error && report.passed === total) return finish(total ? 'fixed' : 'no-tests', attempt);
   }
+  return finish(best.code === input.code ? 'not-found' : 'improved', provider.attempts);
 }

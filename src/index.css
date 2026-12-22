@@ -2616,6 +2616,13 @@ a {
 .certificate dd { color: oklch(28% 0.06 250); font-size: 18px; font-weight: 600; }
 .certificate small { font-size: 12.5px; }
 
+.lab-again { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font-size: 14px; }
+.agent-step { display: flex; gap: 10px; margin-top: 14px; color: var(--muted); font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.agent-step code { display: block; margin-top: 6px; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 13.5px; text-align: left; }
+.agent-model h4 { margin-top: 12px; color: var(--fg); font-size: 14.5px; font-weight: 600; }
+.phone-model { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.phone-model > button, .phone-model > div { margin-top: 10px; }
+
 @media (max-width: 767px) {
   .cert-row { flex-direction: column; align-items: stretch; gap: 16px; }
   .cert-actions { flex-wrap: wrap; }
