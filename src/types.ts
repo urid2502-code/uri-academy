@@ -1,3 +1,5 @@
+import type { Lab } from './lab/types';
+
 export type Tone = 'violet' | 'teal' | 'sky' | 'amber' | 'rose' | 'emerald' | 'indigo' | 'orange' | 'pink' | 'slate';
 
 export type Level = 'basic' | 'intermediate' | 'advanced';
@@ -68,6 +70,8 @@ export interface Lesson {
     hints: string[];
     solution: string;
   };
+  /** Code exercise that runs and is tested in the browser. */
+  lab?: Lab;
   quiz: QuizQuestion[];
   keyTerms: KeyTerm[];
 }

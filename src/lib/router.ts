@@ -9,6 +9,10 @@ export type Route =
   | { name: 'lesson'; moduleId: string; lessonId: string }
   | { name: 'focus'; moduleId: string; lessonId: string }
   | { name: 'community' }
+  | { name: 'certifications' }
+  | { name: 'exam'; track: string }
+  | { name: 'certificate'; track: string }
+  | { name: 'lab'; id?: string }
   | { name: 'simulator' }
   | { name: 'comparisons'; id?: string }
   | { name: 'interview'; id?: string }
@@ -33,6 +37,13 @@ export function parseHash(hash: string): Route {
       return { name: 'home' };
     case 'community':
       return { name: 'community' };
+    case 'certifications':
+      return { name: 'certifications' };
+    case 'exam':
+    case 'certificate':
+      return parts[1] ? { name: parts[0], track: parts[1] } : { name: 'certifications' };
+    case 'lab':
+      return { name: 'lab', id: parts[1] };
     case 'simulator':
       return { name: 'simulator' };
     case 'comparisons':
@@ -56,6 +67,10 @@ export const href = {
   lesson: (m: string, l: string) => `#/m/${m}/${l}`,
   focus: (m: string, l: string) => `#/focus/${m}/${l}`,
   community: () => '#/community',
+  certifications: () => '#/certifications',
+  exam: (track: string) => `#/exam/${track}`,
+  certificate: (track: string) => `#/certificate/${track}`,
+  lab: (id?: string) => (id ? `#/lab/${id}` : '#/lab'),
   simulator: () => '#/simulator',
   comparisons: (id?: string) => (id ? `#/comparisons/${id}` : '#/comparisons'),
   interview: (id?: string) => (id ? `#/interview/${id}` : '#/interview'),

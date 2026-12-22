@@ -2,7 +2,8 @@ import { ArrowUpLeft, Code2, Menu } from 'lucide-react';
 import { motion, MotionConfig, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { Sidebar } from './components/Sidebar';
-import { findLesson, findModule, getTrack, trackForModule } from './content';
+import { OfflineChip } from './components/OfflineStatus';
+import { findLesson, findModule, getTrack, isTrackId, trackForModule } from './content';
 import { comparisons } from './content/comparisons';
 import { courses } from './content/courses';
 import { interviewQA, scenarios } from './content/interview';
@@ -11,12 +12,16 @@ import { usePersistedFlag } from './lib/persisted';
 import { ProgressProvider } from './lib/progress';
 import { href, useRoute } from './lib/router';
 import { Catalog, CourseSoon } from './pages/Catalog';
+import { Certificate } from './pages/Certificate';
+import { Certifications } from './pages/Certifications';
 import { Comparisons } from './pages/Comparisons';
 import { Community } from './pages/Community';
+import { Exam } from './pages/Exam';
 import { FocusMode } from './pages/FocusMode';
 import { Glossary } from './pages/Glossary';
 import { Home } from './pages/Home';
 import { Interview } from './pages/Interview';
+import { LabPage } from './pages/LabPage';
 import { Landing } from './pages/Landing';
 import { LessonPage } from './pages/LessonPage';
 import { ModulePage } from './pages/ModulePage';
@@ -35,7 +40,8 @@ function NotFound() {
 
 function Shell() {
   const route = useRoute();
-  const track = route.name === 'course' && route.courseId === 'java' ? 'java'
+  const track = route.name === 'course' && isTrackId(route.courseId) ? route.courseId
+    : (route.name === 'exam' || route.name === 'certificate') && isTrackId(route.track) ? route.track
     : route.name === 'lesson' || route.name === 'module' ? trackForModule(route.moduleId) : 'fullstack';
   const reducedMotion = useReducedMotion();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -55,6 +61,8 @@ function Shell() {
 
   const searchExtra = useMemo(
     () => [
+      { title: 'מעבדת הקוד', subtitle: 'הרצת קוד וסוכני תיקון', href: href.lab(), body: 'lab editor javascript python sql agents debug fix קוד עורך סוכנים תיקון באגים' },
+      { title: 'הסמכות ומצב טיסה', subtitle: 'מבחנים ותעודות', href: href.certifications(), body: 'exam certificate offline flight מבחן תעודה הסמכה טיסה' },
       {
         title: 'סימולטור: המסע של בקשה',
         subtitle: 'מעבדה אינטראקטיבית',
@@ -90,8 +98,8 @@ function Shell() {
     case 'courses':
       return <Catalog />;
     case 'course': {
-      if (track === 'java') {
-        page = <Home key="java" track="java" />;
+      if (isTrackId(route.courseId)) {
+        page = <Home key={track} track={track} />;
         break;
       }
       const c = courses.find((x) => x.id === route.courseId && x.status === 'soon');
@@ -112,6 +120,18 @@ function Shell() {
       page = found ? <LessonPage key={`${found.module.id}-${found.lesson.id}`} module={found.module} lesson={found.lesson} /> : <NotFound />;
       break;
     }
+    case 'certifications':
+      page = <Certifications />;
+      break;
+    case 'exam':
+      page = isTrackId(route.track) ? <Exam key={track} track={track} /> : <NotFound />;
+      break;
+    case 'certificate':
+      page = isTrackId(route.track) ? <Certificate track={track} /> : <NotFound />;
+      break;
+    case 'lab':
+      page = <LabPage id={route.id} />;
+      break;
     case 'simulator':
       page = <Simulator />;
       break;
@@ -165,6 +185,7 @@ function Shell() {
           </button>
           <Code2 className="hidden h-4 w-4 text-brand sm:block" />
           <a href={href.course(track)} className="min-w-0 flex-1 truncate text-[13px] font-medium text-muted">מסלול {getTrack(track).label}</a>
+          <OfflineChip />
           <a href={href.courses()} className="flex shrink-0 items-center gap-2 text-[12px] text-faint hover:text-fg">כל הקורסים<ArrowUpLeft className="h-3.5 w-3.5" /></a>
         </header>
         <main id="main-scroll" className="flex-1 overflow-y-auto">

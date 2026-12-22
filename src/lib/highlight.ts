@@ -67,6 +67,15 @@ const bashRules: Rule[] = [
   ['tok-number', /\b\d+\b/y],
 ];
 
+const pythonRules: Rule[] = [
+  ['tok-comment', /#[^\n]*/y],
+  ['tok-string', /[fFrRbB]?(?:'''[\s\S]*?'''|"""[\s\S]*?"""|"(?:\\.|[^\\"\n])*"|'(?:\\.|[^\\'\n])*')/y],
+  ['tok-keyword', /\b(?:and|as|assert|async|await|break|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|nonlocal|not|or|pass|raise|return|try|while|with|yield)\b/y],
+  ['tok-const', /\b(?:True|False|None|self)\b/y],
+  ['tok-type', /@[\w.]+/y],
+  ...tsRules.slice(5),
+];
+
 const jsonRules: Rule[] = [
   ['tok-prop', /"(?:\\.|[^"\\])*"(?=\s*:)/y],
   ['tok-string', /"(?:\\.|[^"\\])*"/y],
@@ -111,6 +120,7 @@ const LANGS: Record<string, Rule[]> = {
   javascript: tsRules,
   js: tsRules,
   java: javaRules,
+  python: pythonRules,
   sql: sqlRules,
   yaml: yamlRules,
   yml: yamlRules,

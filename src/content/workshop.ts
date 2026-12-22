@@ -1,3 +1,4 @@
+import type { Lab } from '../lab/types';
 import type { Lesson, Level } from '../types';
 
 type Workshop = {
@@ -19,6 +20,8 @@ type Workshop = {
   solution: string;
   quiz: [question: string, options: string[], answer: number, explanation: string][];
   sample?: { lang: string; title: string };
+  /** Interactive exercise that runs in the browser; the task text is `exercise`. */
+  lab?: Omit<Lab, 'task' | 'hints'>;
 };
 
 export function workshop(w: Workshop): Lesson {
@@ -32,7 +35,8 @@ export function workshop(w: Workshop): Lesson {
     codeNotes: w.notes,
     failureModes: w.pitfalls.map(([title, symptom, rootCause, mitigation]) => ({ title, symptom, rootCause, mitigation, severity: 'medium' })),
     keyTerms: w.terms.map(([term, def]) => ({ term, def })),
-    challenge: { prompt: w.exercise, constraints: w.checks, hints: w.hints, solution: w.solution },
+    ...(w.lab && { lab: { ...w.lab, starter: w.lab.starter.trim(), solution: w.lab.solution.trim(), task: w.exercise, hints: w.hints } }),
+    challenge: { prompt: w.exercise, constraints: w.checks, hints: w.hints, solution: w.lab ? `\`\`\`${w.lab.lang} פתרון לדוגמה\n${w.lab.solution.trim()}\n\`\`\`\n\n${w.solution}` : w.solution },
     quiz: w.quiz.map(([q, options, answer, explanation]) => ({ q, options, answer, explanation })),
   };
 }

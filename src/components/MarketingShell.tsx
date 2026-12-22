@@ -7,7 +7,8 @@ import { href } from '../lib/router';
 const LINKS = [
   { label: 'קורסים', to: href.courses() },
   { label: 'המסלול המלא', to: href.home() },
-  { label: 'סימולטור', to: href.simulator() },
+  { label: 'הסמכות ומצב טיסה', to: href.certifications() },
+  { label: 'מעבדת קוד', to: href.lab() },
   { label: 'קהילה', to: href.community() },
   { label: 'הכנה לראיון', to: href.interview() },
 ];

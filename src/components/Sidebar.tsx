@@ -1,4 +1,4 @@
-import { BookA, CheckCircle2, ChevronLeft, Circle, Code2, GitCompareArrows, Home, LayoutGrid, MessagesSquare, Moon, Network, PanelRightClose, Search, Sun, Swords, X } from 'lucide-react';
+import { Award, BookA, CheckCircle2, ChevronLeft, Circle, Code2, FlaskConical, GitCompareArrows, Home, LayoutGrid, MessagesSquare, Moon, Network, PanelRightClose, Search, Sun, Swords, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getTrack, lessonKey, search, type TrackId } from '../content';
 import { useProgress } from '../lib/progress-context';
@@ -221,6 +221,12 @@ export function Sidebar({ track, route, searchExtra, onNavigate, onCollapse }: P
 
         <div className="mb-1.5 mt-6 px-3 text-[11.5px] font-bold text-faint">כלים ותרגול</div>
         <div className="space-y-0.5">
+          <a href={href.certifications()} onClick={() => onNavigate?.()} className={navItem(route.name === 'certifications' || route.name === 'exam' || route.name === 'certificate')}>
+            <Award className="h-4 w-4 text-amber-500" /> הסמכות ומצב טיסה
+          </a>
+          <a href={href.lab()} onClick={() => onNavigate?.()} className={navItem(route.name === 'lab')}>
+            <FlaskConical className="h-4 w-4 text-emerald-500" /> מעבדת קוד וסוכנים
+          </a>
           <a href={href.glossary()} onClick={() => onNavigate?.()} className={navItem(route.name === 'glossary')}>
             <BookA className="h-4 w-4 text-sky-500" /> מילון מונחים
           </a>
