@@ -15,6 +15,8 @@ const LANG_LABEL: Record<string, string> = {
   tsx: 'TSX',
   javascript: 'JavaScript',
   js: 'JavaScript',
+  java: 'Java',
+  python: 'Python',
   sql: 'SQL',
   yaml: 'YAML',
   bash: 'Terminal',

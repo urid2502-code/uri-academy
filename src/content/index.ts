@@ -9,9 +9,20 @@ import { module7 } from './m7';
 import { module8 } from './m8';
 import { module9 } from './m9';
 import { module10 } from './m10';
+import { agentsModules } from './agents';
+import { algorithmsModules } from './algorithms';
+import { fullstackLabs } from './fullstack-labs';
 import { javaModules } from './java';
+import { pythonModules } from './python';
+import { sqlModules } from './sql';
 
-export const modules: Module[] = [module1, module2, module3, module4, module5, module6, module7, module8, module9, module10];
+export const modules: Module[] = [module1, module2, module3, module4, module5, module6, module7, module8, module9, module10].map((module) => ({
+  ...module,
+  lessons: module.lessons.map((lesson) => {
+    const lab = fullstackLabs[`${module.id}-${lesson.id}`];
+    return lab ? { ...lesson, lab } : lesson;
+  }),
+}));
 
 export const STAGES: Record<Stage, { title: string; subtitle: string }> = {
   1: { title: 'שלב 1 · יסודות', subtitle: 'איך הרשת עובדת, השפה, והכלים של כל מפתח' },
@@ -19,26 +30,49 @@ export const STAGES: Record<Stage, { title: string; subtitle: string }> = {
   3: { title: 'שלב 3 · רמת Senior', subtitle: 'Real-time, Queues, AI ו-Cloud – מה שמבדיל מפתח בכיר' },
 };
 
-export type TrackId = 'fullstack' | 'java';
-const tracks = {
+type Track = { label: string; modules: Module[]; stages: Record<Stage, { title: string; subtitle: string }> };
+export type TrackId = 'fullstack' | 'java' | 'python-data' | 'algorithms' | 'data-engineering' | 'ai-engineering';
+const tracks: Record<TrackId, Track> = {
   fullstack: { label: 'Full Stack', modules, stages: STAGES },
   java: { label: 'Java', modules: javaModules, stages: {
     1: { title: 'שלב 1 · יסודות השפה', subtitle: 'מהרצה ראשונה למודל עם אובייקטים ואוספים.' },
     2: { title: 'שלב 2 · תוכנה אמינה', subtitle: 'עיבוד נתונים, טיפול בשגיאות ובדיקות.' },
     3: { title: 'שלב 3 · Backend ב-Java', subtitle: 'מקביליות, HTTP ופרויקט מסכם.' },
   } },
+  'python-data': { label: 'Python', modules: pythonModules, stages: {
+    1: { title: 'שלב 1 · יסודות', subtitle: 'פונקציות, רשימות ומילונים.' },
+    2: { title: 'שלב 2 · קוד אמין', subtitle: 'CSV, שגיאות ומודלים.' },
+    3: { title: 'שלב 3 · נתונים', subtitle: 'סטטיסטיקה, זרימה ופרויקט מסכם.' },
+  } },
+  algorithms: { label: 'אלגוריתמים', modules: algorithmsModules, stages: {
+    1: { title: 'שלב 1 · יעילות', subtitle: 'Big-O, מפות ומחסנית.' },
+    2: { title: 'שלב 2 · תבניות', subtitle: 'מצביעים, חלונות וחיפוש בינארי.' },
+    3: { title: 'שלב 3 · רקורסיה', subtitle: 'עצים, גרפים ותכנון דינמי.' },
+  } },
+  'data-engineering': { label: 'SQL', modules: sqlModules, stages: {
+    1: { title: 'שלב 1 · שאילתות', subtitle: 'סינון, צבירה וחיבור טבלאות.' },
+    2: { title: 'שלב 2 · אנליטיקה', subtitle: 'CTE, חלונות ו-NULL.' },
+    3: { title: 'שלב 3 · Data Engineering', subtitle: 'סכמה, אמינות ו-Pipeline.' },
+  } },
+  'ai-engineering': { label: 'AI Agents', modules: agentsModules, stages: {
+    1: { title: 'שלב 1 · יסודות', subtitle: 'הקשר, פלט מובנה ואבטחה.' },
+    2: { title: 'שלב 2 · RAG', subtitle: 'חלוקה, חיפוש ותשובה עם מקור.' },
+    3: { title: 'שלב 3 · Agents', subtitle: 'כלים, לולאה ומדידה.' },
+  } },
 };
+export const TRACK_IDS = Object.keys(tracks) as TrackId[];
 
 export const LEVEL_LABEL = { basic: 'בסיס', intermediate: 'ביניים', advanced: 'מתקדם' } as const;
 
 const flatten = (list: Module[]) => list.flatMap((m) => m.lessons.map((l) => ({ module: m, lesson: l, key: `${m.id}-${l.id}` })));
-export const allLessons = flatten(modules);
-const javaLessons = flatten(javaModules);
-export const academyLessons = [...allLessons, ...javaLessons];
+const lessonsByTrack = Object.fromEntries(TRACK_IDS.map((id) => [id, flatten(tracks[id].modules)])) as Record<TrackId, ReturnType<typeof flatten>>;
+export const allLessons = lessonsByTrack.fullstack;
+export const academyLessons = TRACK_IDS.flatMap((id) => lessonsByTrack[id]);
 
-export const isTrackId = (id: string): id is TrackId => id === 'fullstack' || id === 'java';
-export const trackForModule = (id: string): TrackId => javaModules.some((m) => m.id === id) ? 'java' : 'fullstack';
-export const getTrack = (id: TrackId) => ({ ...tracks[id], lessons: id === 'java' ? javaLessons : allLessons });
+const moduleTracks = new Map(TRACK_IDS.flatMap((id) => tracks[id].modules.map((m) => [m.id, id] as const)));
+export const isTrackId = (id: string): id is TrackId => Object.hasOwn(tracks, id);
+export const trackForModule = (id: string): TrackId => moduleTracks.get(id) ?? 'fullstack';
+export const getTrack = (id: TrackId) => ({ ...tracks[id], lessons: lessonsByTrack[id] });
 export const findModule = (id: string) => tracks[trackForModule(id)].modules.find((m) => m.id === id);
 
 export const lessonKey = (m: Module | string, l: Lesson | string) =>

@@ -238,3 +238,6 @@ Course headers use (12px) corners; curriculum lists (10px), small controls (6px)
 - **Don't** ban gradients, translucency or soft blue depth that the finished gallery uses.
 - **Don't** fabricate ratings, testimonials, enrollments or other proof.
 - **Don't** introduce external runtime image or font hosts.
+
+### Code Labs, Exams and Certificates
+The editor sits on `.code-surface` in both themes, always LTR, with the `.tok-*` palette; the coarse-pointer key row uses 44px targets. Agent progress is a plain list with one icon per agent, and a proposed fix is always shown as a diff with its reason before it can be applied. Status never relies on color alone: tests, diffs and exam results carry an icon or a sign plus text. The certificate is a light sheet in both themes and states that it is a personal certificate, not an official certification.

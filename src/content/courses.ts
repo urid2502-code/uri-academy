@@ -1,4 +1,5 @@
-import { allLessons, getTrack, glossary, modules } from './index';
+import { academyLessons, allLessons, getTrack, glossary, modules, TRACK_IDS, type TrackId } from './index';
+import { lessonLabs } from './labs';
 import { comparisons } from './comparisons';
 import { interviewQA, scenarios } from './interview';
 
@@ -14,7 +15,8 @@ export interface Course {
   level: string;
   hours: number;
   lessons: number;
-  icon: 'layers' | 'brain' | 'network' | 'shield' | 'cloud' | 'smartphone' | 'binary' | 'database' | 'palette' | 'bot' | 'terminal' | 'chart';  tags: string[];
+  icon: 'layers' | 'brain' | 'network' | 'shield' | 'cloud' | 'smartphone' | 'binary' | 'database' | 'palette' | 'bot' | 'terminal' | 'chart';
+  tags: string[];
   syllabus: string[];
   href?: string;
 }
@@ -22,7 +24,19 @@ export interface Course {
 const fullstackHours = Math.round(allLessons.reduce((a, x) => a + x.lesson.minutes, 0) / 60);
 const java = getTrack('java');
 
-export const courses: Course[] = [
+/** Facts of a live track always come from its content. */
+const liveFacts = (id: TrackId) => {
+  const { lessons, modules: list } = getTrack(id);
+  return {
+    status: 'live' as const,
+    hours: Math.round(lessons.reduce((sum, { lesson }) => sum + lesson.minutes, 0) / 60),
+    lessons: lessons.length,
+    syllabus: list.map((m) => m.title),
+    href: `#/course/${id}`,
+  };
+};
+
+const catalog: Course[] = [
   {
     id: 'fullstack',
     title: 'Full Stack מהיסוד ועד Senior',
@@ -34,7 +48,8 @@ export const courses: Course[] = [
     level: 'מתחיל ← Senior',
     hours: fullstackHours,
     lessons: allLessons.length,
-    icon: 'layers',    tags: ['TypeScript', 'React', 'Node.js', 'PostgreSQL', 'Kafka', 'LLM', 'Kubernetes'],
+    icon: 'layers',
+    tags: ['TypeScript', 'React', 'Node.js', 'PostgreSQL', 'Kafka', 'LLM', 'Kubernetes'],
     syllabus: modules.map((m) => m.title),
     href: '#/course/fullstack',
   },
@@ -55,16 +70,14 @@ export const courses: Course[] = [
   },
   {
     id: 'ai-engineering',
-    title: 'AI Engineering: בניית Agents עם LLM',
-    subtitle: 'RAG, Tool Calling, Evals ו-Agents שעובדים ב-Production',
-    description: 'איך בונים מוצרי AI אמיתיים: Embeddings ו-Vector DB, RAG, Function Calling, Agents מרובי שלבים, Evals, Guardrails ועלויות.',
-    status: 'soon',
+    title: 'AI Engineering: בניית Agents',
+    subtitle: 'פלט מובנה, RAG, כלים, לולאת Agent ו-Evals – הכל רץ מקומית',
+    description: 'בונים כל רכיב של Agent בקוד: ניהול הקשר, אימות פלט, שליפה עם מקורות, כלים, תקציב צעדים ומדידה. מודל מדומה מחליף את הרשת, ולכן אפשר לתרגל בטיסה.',
     category: 'AI ו-Data',
-    level: 'ביניים',
-    hours: 14,
-    lessons: 24,
-    icon: 'bot',    tags: ['LLM', 'RAG', 'Embeddings', 'Agents', 'Evals'],
-    syllabus: ['איך LLM עובד מבפנים', 'Prompt Engineering מתקדם', 'Embeddings ו-Vector Databases', 'RAG מקצה לקצה', 'Tool Calling ו-Agents', 'Evals, Guardrails ו-Monitoring'],
+    level: 'ביניים ← מתקדם',
+    icon: 'bot',
+    tags: ['LLM', 'RAG', 'Agents', 'Evals'],
+    ...liveFacts('ai-engineering'),
   },
   {
     id: 'system-design',
@@ -76,34 +89,31 @@ export const courses: Course[] = [
     level: 'ביניים ← מתקדם',
     hours: 12,
     lessons: 20,
-    icon: 'network',    tags: ['Scalability', 'Caching', 'Sharding', 'CAP'],
+    icon: 'network',
+    tags: ['Scalability', 'Caching', 'Sharding', 'CAP'],
     syllabus: ['מסגרת עבודה לראיון', 'Load Balancing ו-Caching', 'Databases: Replication ו-Sharding', 'Consistency ו-CAP', 'Queues ו-Streams', '20 תרחישים מלאים'],
   },
   {
     id: 'algorithms',
     title: 'אלגוריתמים ומבני נתונים',
     subtitle: 'הכנה לשאלות קוד בראיונות – בשפה פשוטה',
-    description: 'Big-O, מערכים ו-Hash Maps, Two Pointers, Trees, Graphs, Dynamic Programming – עם תבניות פתרון שחוזרות בכל ראיון.',
-    status: 'soon',
+    description: 'Big-O, Hash Maps, Two Pointers, Sliding Window, עצים, גרפים ותכנון דינמי, עם תרגיל שנבדק אוטומטית בכל שיעור.',
     category: 'קריירה',
-    level: 'מתחיל ← ביניים',
-    hours: 18,
-    lessons: 32,
-    icon: 'binary',    tags: ['Big-O', 'Trees', 'Graphs', 'DP'],
-    syllabus: ['Big-O בלי פחד', 'Arrays, Strings ו-Hash Maps', 'Two Pointers ו-Sliding Window', 'Trees ו-Recursion', 'Graphs: BFS ו-DFS', 'Dynamic Programming'],
+    level: 'מתחיל ← מתקדם',
+    icon: 'binary',
+    tags: ['Big-O', 'Trees', 'Graphs', 'DP'],
+    ...liveFacts('algorithms'),
   },
   {
     id: 'python-data',
-    title: 'Python ו-Data Science',
-    subtitle: 'מ-Python בסיסי ועד ניתוח נתונים ו-Machine Learning',
-    description: 'Python מהיסוד, Pandas ו-NumPy, ויזואליזציה, סטטיסטיקה שימושית ומבוא ל-Machine Learning עם scikit-learn.',
-    status: 'soon',
+    title: 'Python וניתוח נתונים',
+    subtitle: 'מפונקציה ראשונה ועד דוח נתונים אמין',
+    description: 'Python מהיסוד, CSV, שגיאות, Classes, סטטיסטיקה ו-Generators. הקוד רץ בדפדפן, בלי התקנה, עם הספרייה הסטנדרטית.',
     category: 'AI ו-Data',
-    level: 'מתחיל',
-    hours: 16,
-    lessons: 28,
-    icon: 'chart',    tags: ['Python', 'Pandas', 'NumPy', 'scikit-learn'],
-    syllabus: ['Python מהיסוד', 'Pandas ו-NumPy', 'ויזואליזציה של נתונים', 'סטטיסטיקה שימושית', 'מבוא ל-Machine Learning', 'פרויקט: ניתוח נתונים אמיתי'],
+    level: 'מתחיל ← ביניים',
+    icon: 'chart',
+    tags: ['Python', 'CSV', 'Statistics'],
+    ...liveFacts('python-data'),
   },
   {
     id: 'cloud-devops',
@@ -115,7 +125,8 @@ export const courses: Course[] = [
     level: 'ביניים ← מתקדם',
     hours: 15,
     lessons: 26,
-    icon: 'cloud',    tags: ['AWS', 'Terraform', 'CI/CD', 'Kubernetes'],
+    icon: 'cloud',
+    tags: ['AWS', 'Terraform', 'CI/CD', 'Kubernetes'],
     syllabus: ['יסודות AWS', 'Terraform ו-IaC', 'CI/CD עם GitHub Actions', 'Kubernetes ב-Production', 'Observability ו-SRE', 'ניהול עלויות ענן'],
   },
   {
@@ -128,7 +139,8 @@ export const courses: Course[] = [
     level: 'ביניים',
     hours: 10,
     lessons: 18,
-    icon: 'shield',    tags: ['OWASP', 'OAuth', 'XSS', 'Threat Modeling'],
+    icon: 'shield',
+    tags: ['OWASP', 'OAuth', 'XSS', 'Threat Modeling'],
     syllabus: ['גבולות אמון וסיכוני אפליקציה', 'בקרות הגנה ו-OWASP Top 10', 'Authentication ו-OAuth', 'ניהול סודות והצפנה', 'Secure Code Review', 'Threat Modeling'],
   },
   {
@@ -141,21 +153,20 @@ export const courses: Course[] = [
     level: 'ביניים',
     hours: 12,
     lessons: 22,
-    icon: 'smartphone',    tags: ['React Native', 'Expo', 'iOS', 'Android'],
+    icon: 'smartphone',
+    tags: ['React Native', 'Expo', 'iOS', 'Android'],
     syllabus: ['Expo ואפליקציה ראשונה', 'Navigation', 'State ואחסון מקומי', 'עבודה עם API', 'Push Notifications', 'פרסום לחנויות'],
   },
   {
     id: 'data-engineering',
     title: 'SQL ו-Data Engineering',
-    subtitle: 'מ-SQL מתקדם ועד Pipelines ו-Data Warehouse',
-    description: 'Window Functions, ETL/ELT, dbt, Data Warehouse, Streaming עם Kafka ואיכות נתונים.',
-    status: 'soon',
+    subtitle: 'מ-SELECT ראשון ועד Pipeline שאפשר להריץ שוב',
+    description: 'שאילתות, JOIN, CTE, Window Functions, סכמה, UPSERT ופרויקט הכנסות יומי, על מסד SQLite שרץ בדפדפן.',
     category: 'AI ו-Data',
-    level: 'ביניים',
-    hours: 13,
-    lessons: 22,
-    icon: 'database',    tags: ['SQL', 'dbt', 'ETL', 'Warehouse'],
-    syllabus: ['SQL מתקדם ו-Window Functions', 'מידול נתונים לאנליטיקה', 'ETL ו-ELT', 'dbt', 'Streaming Pipelines', 'Data Quality'],
+    level: 'מתחיל ← מתקדם',
+    icon: 'database',
+    tags: ['SQL', 'Window Functions', 'ETL'],
+    ...liveFacts('data-engineering'),
   },
   {
     id: 'linux',
@@ -167,7 +178,8 @@ export const courses: Course[] = [
     level: 'מתחיל',
     hours: 8,
     lessons: 16,
-    icon: 'terminal',    tags: ['Linux', 'Bash', 'SSH', 'Networking'],
+    icon: 'terminal',
+    tags: ['Linux', 'Bash', 'SSH', 'Networking'],
     syllabus: ['Filesystem והרשאות', 'Processes ו-Signals', 'Bash Scripting', 'Networking בסיסי', 'SSH ועבודה מרחוק', 'אוטומציה יומיומית'],
   },
   {
@@ -180,7 +192,8 @@ export const courses: Course[] = [
     level: 'מתקדם',
     hours: 20,
     lessons: 30,
-    icon: 'brain',    tags: ['PyTorch', 'Transformers', 'Fine-tuning'],
+    icon: 'brain',
+    tags: ['PyTorch', 'Transformers', 'Fine-tuning'],
     syllabus: ['איך רשת נוירונים לומדת', 'PyTorch מהיסוד', 'CNN ותמונות', 'Transformers מבפנים', 'Fine-tuning', 'הרצה ב-Production'],
   },
   {
@@ -193,19 +206,24 @@ export const courses: Course[] = [
     level: 'מתחיל',
     hours: 9,
     lessons: 16,
-    icon: 'palette',    tags: ['Figma', 'Tailwind', 'Design Systems', 'A11y'],
+    icon: 'palette',
+    tags: ['Figma', 'Tailwind', 'Design Systems', 'A11y'],
     syllabus: ['עקרונות עיצוב בסיסיים', 'טיפוגרפיה וצבע', 'Layout ו-Spacing', 'Design Systems', 'נגישות', 'Micro-interactions ואנימציה'],
   },
 ];
 
+/** Open courses come first. */
+export const courses = [...catalog].sort((a, b) => Number(b.status === 'live') - Number(a.status === 'live'));
+
 export const CATEGORIES: ('הכל' | CourseCategory)[] = ['הכל', 'פיתוח', 'AI ו-Data', 'תשתיות', 'קריירה', 'אבטחה', 'עיצוב'];
 
 export const platformStats = {
-  lessons: allLessons.length + java.lessons.length,
-  modules: modules.length + java.modules.length,
-  quizQuestions: [...allLessons, ...java.lessons].reduce((a, x) => a + x.lesson.quiz.length, 0),
+  lessons: academyLessons.length,
+  modules: TRACK_IDS.reduce((sum, id) => sum + getTrack(id).modules.length, 0),
+  quizQuestions: academyLessons.reduce((a, x) => a + x.lesson.quiz.length, 0),
   terms: glossary.length,
-  exercises: allLessons.length + java.lessons.length,
+  exercises: academyLessons.length,
+  labs: lessonLabs.length,
   comparisons: comparisons.length,
   interview: interviewQA.length + scenarios.length,
   courses: courses.length,

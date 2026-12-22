@@ -104,7 +104,7 @@ export function StepContent({ id, module, lesson, reveal = false }: StepProps & 
     case 'sec-terms':
       return <TermsStep lesson={lesson} reveal={reveal} />;
     case 'sec-exercise':
-      return <Challenge key={`challenge-${key}`} lessonId={key} challenge={lesson.challenge} />;
+      return <Challenge key={`challenge-${key}`} lessonId={key} challenge={lesson.challenge} lab={lesson.lab} />;
     case 'sec-quiz':
       return <Quiz key={`quiz-${key}`} lessonId={key} questions={lesson.quiz} />;
     default:

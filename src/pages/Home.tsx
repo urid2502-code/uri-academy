@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, ChevronDown, Code2, GitCompareArrows, Network, Play, RotateCcw, Swords } from 'lucide-react';
+import { ArrowLeft, Award, Check, ChevronDown, Code2, FlaskConical, GitCompareArrows, Network, Play, RotateCcw, Swords } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import { Reveal } from '../components/Reveal';
@@ -42,21 +42,21 @@ export function Home({ track }: { track: TrackId }) {
   const { state, reset } = useProgress();
   const { modules, stages, lessons } = getTrack(track);
   const course = courses.find((item) => item.id === track)!;
-  const java = track === 'java';
-  const skills = java ? modules.map((m) => ({ skill: m.title, detail: m.tagline, modules: [m.id] })) : SKILLS;
+  const fullstack = track === 'fullstack';
+  const skills = !fullstack ? modules.map((m) => ({ skill: m.title, detail: m.tagline, modules: [m.id] })) : SKILLS;
   const [confirmReset, setConfirmReset] = useState(false);
   const [tab, setTab] = useState<TabId>('curriculum');
   const { done, pct, last, resume } = courseProgress(state, track);
   const quizzes = lessons.flatMap(({ key }) => state.quiz[key] ? [state.quiz[key]] : []);
   const avgQuiz = quizzes.length ? Math.round(quizzes.reduce((sum, q) => sum + q.best / q.total, 0) / quizzes.length * 100) : 0;
-  const exercises = lessons.filter(({ key }) => (state.notes[`challenge:${key}`]?.trim().length ?? 0) > 20).length;
+  const exercises = lessons.filter(({ key }) => state.labsPassed.includes(key) || (state.notes[`challenge:${key}`]?.trim().length ?? 0) > 20).length;
 
   return (
     <div className="course-page course-dashboard">
       <header className="dashboard-heading">
         <h1>{course.title}</h1>
         <p>{course.subtitle}</p>
-        <div className="dashboard-meta">{modules.length} מודולים · {lessons.length} שיעורים · כ-{course.hours} שעות · ללא ידע קודם</div>
+        <div className="dashboard-meta">{modules.length} מודולים · {lessons.length} שיעורים · כ-{course.hours} שעות · {course.level}</div>
       </header>
 
       <section className="dashboard-continue" aria-label="ההתקדמות שלך">
@@ -107,17 +107,19 @@ export function Home({ track }: { track: TrackId }) {
         {tab === 'guide' && <>
           <ol className="course-guide">{HOW_TO.map((item, index) => <motion.li key={item.title} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE_OUT, delay: index * 0.06 }}><span className="curriculum-number">{index + 1}</span><div><h2>{item.title}</h2><p>{item.body}</p></div></motion.li>)}</ol>
       <section className="course-tools" aria-label="כלים ותרגול">
-        {!java && <><a href={href.simulator()}><Network className="h-4 w-4" /><span>סימולטור המערכת</span><ArrowLeft className="h-3.5 w-3.5" /></a>
+        <a href={href.exam(track)}><Award className="h-4 w-4" /><span>מבחן הסמכה</span><ArrowLeft className="h-3.5 w-3.5" /></a>
+        <a href={href.lab()}><FlaskConical className="h-4 w-4" /><span>מעבדת קוד וסוכנים</span><ArrowLeft className="h-3.5 w-3.5" /></a>
+        {fullstack && <><a href={href.simulator()}><Network className="h-4 w-4" /><span>סימולטור המערכת</span><ArrowLeft className="h-3.5 w-3.5" /></a>
         <a href={href.comparisons()}><GitCompareArrows className="h-4 w-4" /><span>קוד מתחיל מול מקצוען</span><ArrowLeft className="h-3.5 w-3.5" /></a>
         <a href={href.interview()}><Swords className="h-4 w-4" /><span>הכנה לראיון</span><ArrowLeft className="h-3.5 w-3.5" /></a></>}
-        {java && <a href={href.lesson('java-basics', 'l1')}><Code2 className="h-4 w-4" /><span>התקנת JDK 21 והרצה</span><ArrowLeft className="h-3.5 w-3.5" /></a>}
+        {track === 'java' && <a href={href.lesson('java-basics', 'l1')}><Code2 className="h-4 w-4" /><span>התקנת JDK 21 והרצה</span><ArrowLeft className="h-3.5 w-3.5" /></a>}
         <a href={href.glossary()}><Code2 className="h-4 w-4" /><span>{glossary.length} מונחים במילון</span><ArrowLeft className="h-3.5 w-3.5" /></a>
       </section>
       <details className="dashboard-results">
         <summary>הישגים וניהול ההתקדמות<ChevronDown className="h-4 w-4" /></summary>
         <dl><div><dt>ממוצע מבחנים</dt><dd>{quizzes.length ? `${avgQuiz}%` : 'טרם נפתרו מבחנים'}</dd></div><div><dt>תרגילים שפתרת</dt><dd>{exercises}</dd></div></dl>
       <div className="course-reset">
-        {confirmReset ? <><span>למחוק את ההתקדמות, הציונים והפתרונות בכל המסלולים?</span><button onClick={() => { reset(); setConfirmReset(false); }} className="text-rose-400">כן, אפס</button><button onClick={() => setConfirmReset(false)}>ביטול</button></> : <button onClick={() => setConfirmReset(true)}><RotateCcw className="h-3.5 w-3.5" />איפוס התקדמות בכל המסלולים</button>}
+        {confirmReset ? <><span>למחוק את ההתקדמות, הציונים, הפתרונות והתעודות בכל המסלולים?</span><button onClick={() => { reset(); setConfirmReset(false); }} className="text-rose-400">כן, אפס</button><button onClick={() => setConfirmReset(false)}>ביטול</button></> : <button onClick={() => setConfirmReset(true)}><RotateCcw className="h-3.5 w-3.5" />איפוס התקדמות בכל המסלולים</button>}
       </div>
       </details>
       </>}

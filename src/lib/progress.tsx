@@ -1,6 +1,6 @@
 ﻿import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { empty, load, ProgressContext, STORAGE_KEY, type ProgressApi, type ProgressState, type QuizResult, type QuizDraft } from './progress-context';
-import { trackForModule } from '../content';
+import { empty, load, ProgressContext, STORAGE_KEY, type ProgressApi, type ProgressState, type QuizResult, type QuizDraft, type ExamRecord } from './progress-context';
+import { trackForModule, type TrackId } from '../content';
 
 export function ProgressProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ProgressState>(load);
@@ -68,6 +68,14 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     setState((s) => ({ ...s, quizDrafts: { ...s.quizDrafts, [lessonId]: draft } }));
   }, []);
 
+  const passLab = useCallback((key: string) => {
+    setState((s) => (s.labsPassed.includes(key) ? s : { ...s, labsPassed: [...s.labsPassed, key] }));
+  }, []);
+
+  const updateExam = useCallback((track: TrackId, change: (record: ExamRecord) => ExamRecord) => {
+    setState((s) => ({ ...s, exams: { ...s.exams, [track]: change(s.exams[track] ?? {}) } }));
+  }, []);
+
   const toggleChecklist = useCallback((key: string, item: string) => {
     setState((s) => {
       const cur = s.checklists[key] ?? [];
@@ -104,11 +112,13 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       setLessonStep,
       setQuizDraft,
       setNote,
+      passLab,
+      updateExam,
       toggleChecklist,
       visit,
       reset,
     }),
-    [state, setComplete, recordQuiz, setLessonStep, setQuizDraft, setNote, toggleChecklist, visit, reset],
+    [state, setComplete, recordQuiz, setLessonStep, setQuizDraft, setNote, passLab, updateExam, toggleChecklist, visit, reset],
   );
 
   return <ProgressContext.Provider value={api}>

@@ -1,14 +1,21 @@
 import { ChevronDown, Eye, EyeOff, Lightbulb, ListChecks, PenLine, Target } from 'lucide-react';
 import { useState } from 'react';
 import { useProgress } from '../lib/progress-context';
+import type { Lab } from '../lab/types';
 import type { Lesson } from '../types';
+import { CodeLab } from './CodeLab';
 import { Inline, Markdown } from './Markdown';
 
-export function Challenge({ lessonId, challenge }: { lessonId: string; challenge: Lesson['challenge'] }) {
-  const { state, setNote } = useProgress();
+export function Challenge({ lessonId, challenge, lab }: { lessonId: string; challenge: Lesson['challenge']; lab?: Lab }) {
+  const { state, setNote, passLab } = useProgress();
   const [hintsShown, setHintsShown] = useState(0);
   const [showSolution, setShowSolution] = useState(false);
   const noteKey = `challenge:${lessonId}`;
+
+  // Workshop lessons are the lab itself; Full Stack lessons have a written challenge and a separate lab.
+  const separate = lab && lab.task !== challenge.prompt;
+  const labKey = `lab:${lessonId}`;
+  const editor = lab && <CodeLab lab={lab} code={state.notes[labKey] ?? lab.starter} onChange={(code) => setNote(labKey, code)} onPass={() => passLab(lessonId)} />;
 
   return (
     <div className="space-y-4">
@@ -34,19 +41,21 @@ export function Challenge({ lessonId, challenge }: { lessonId: string; challenge
         </ul>
       </div>
 
-      <div className="card overflow-hidden">
-        <label htmlFor={noteKey} className="flex items-center gap-2 border-b border-line px-5 py-3 text-[14px] font-semibold text-fg">
-          <PenLine className="h-4 w-4 text-faint" /> הפתרון שלך
-          <span className="text-[12px] font-normal text-faint">(נשמר אוטומטית בדפדפן)</span>
-        </label>
-        <textarea
-          id={noteKey}
-          value={state.notes[noteKey] ?? ''}
-          onChange={(e) => setNote(noteKey, e.target.value)}
-          placeholder="נסה לפתור לבד לפני שאתה מסתכל על הפתרון. אפשר לכתוב כאן קוד, רשימת שלבים או הסבר במילים…"
-          className="h-40 w-full resize-y bg-transparent px-5 py-4 text-[15px] leading-7 text-fg placeholder:text-faint focus:outline-none"
-        />
-      </div>
+      {editor && !separate ? editor : (
+        <div className="card overflow-hidden">
+          <label htmlFor={noteKey} className="flex items-center gap-2 border-b border-line px-5 py-3 text-[14px] font-semibold text-fg">
+            <PenLine className="h-4 w-4 text-faint" /> הפתרון שלך
+            <span className="text-[12px] font-normal text-faint">(נשמר אוטומטית בדפדפן)</span>
+          </label>
+          <textarea
+            id={noteKey}
+            value={state.notes[noteKey] ?? ''}
+            onChange={(e) => setNote(noteKey, e.target.value)}
+            placeholder="נסה לפתור לבד לפני שאתה מסתכל על הפתרון. אפשר לכתוב כאן קוד, רשימת שלבים או הסבר במילים…"
+            className="h-40 w-full resize-y bg-transparent px-5 py-4 text-[15px] leading-7 text-fg placeholder:text-faint focus:outline-none"
+          />
+        </div>
+      )}
 
       <div className="space-y-2">
         {challenge.hints.slice(0, hintsShown).map((h, i) => (
@@ -82,6 +91,19 @@ export function Challenge({ lessonId, challenge }: { lessonId: string; challenge
         <div className="animate-fade-up rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.04] p-6">
           <Markdown source={challenge.solution} />
         </div>
+      )}
+
+      {separate && (
+        <section className="border-t border-line pt-8">
+          <h3 className="text-[19px] font-semibold text-fg">עכשיו בקוד</h3>
+          <p className="mb-4 mt-2 text-[15.5px] leading-8 text-muted"><Inline text={lab.task} /></p>
+          {editor}
+          <details className="lab-solution">
+            <summary>רמזים ופתרון הקוד</summary>
+            {lab.hints?.map((hint) => <p key={hint}><Inline text={hint} /></p>)}
+            <Markdown source={`\`\`\`${lab.lang} פתרון לדוגמה\n${lab.solution}\n\`\`\``} />
+          </details>
+        </section>
       )}
     </div>
   );

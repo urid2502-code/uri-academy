@@ -11,6 +11,33 @@ export interface QuizResult {
   at: string;
 }
 
+export interface ExamAttempt {
+  startedAt: number;
+  /** `order` maps the shown option position to the option index in the lesson. */
+  questions: { key: string; index: number; order: number[] }[];
+  answers: (number | null)[];
+  code: Record<string, string>;
+}
+
+export interface ExamResult {
+  at: string;
+  score: number;
+  total: number;
+  tasksPassed: number;
+  tasksTotal: number;
+  passed: boolean;
+  /** Questions answered wrongly, for review. */
+  wrong: { key: string; index: number; chosen: number | null }[];
+  failedTasks: string[];
+}
+
+export interface ExamRecord {
+  attempt?: ExamAttempt;
+  last?: ExamResult;
+  /** The best passing result; a later failed attempt never removes it. */
+  certificate?: ExamResult;
+}
+
 export interface ProgressState {
   completed: string[];
   quiz: Record<string, QuizResult>;
@@ -18,6 +45,9 @@ export interface ProgressState {
   checklists: Record<string, string[]>;
   lessonSteps: Record<string, { index: number; furthest: number }>;
   quizDrafts: Record<string, QuizDraft>;
+  /** Runnable exercises whose tests all passed at least once. */
+  labsPassed: string[];
+  exams: Partial<Record<TrackId, ExamRecord>>;
   lastVisited?: { moduleId: string; lessonId: string };
   lastByTrack?: Partial<Record<TrackId, NonNullable<ProgressState['lastVisited']>>>;
 }
@@ -28,7 +58,7 @@ export interface QuizDraft {
   submitted: boolean;
 }
 
-export const empty: ProgressState = { completed: [], quiz: {}, notes: {}, checklists: {}, lessonSteps: {}, quizDrafts: {} };
+export const empty: ProgressState = { completed: [], quiz: {}, notes: {}, checklists: {}, lessonSteps: {}, quizDrafts: {}, labsPassed: [], exams: {} };
 
 export function courseProgress(state: ProgressState, id: TrackId) {
   const { lessons } = getTrack(id);
@@ -63,6 +93,8 @@ export interface ProgressApi {
   setLessonStep: (lessonId: string, index: number) => void;
   setQuizDraft: (lessonId: string, draft: QuizDraft) => void;
   setNote: (key: string, value: string) => void;
+  passLab: (key: string) => void;
+  updateExam: (track: TrackId, change: (record: ExamRecord) => ExamRecord) => void;
   toggleChecklist: (key: string, item: string) => void;
   visit: (moduleId: string, lessonId: string) => void;
   reset: () => void;
